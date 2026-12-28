@@ -16,6 +16,10 @@ export {
   type SignalType,
   AIInferenceV1Schema,
   type AIInferenceV1,
+  MarketLandscapeV1Schema,
+  type MarketLandscapeV1,
+  MarketLandscapeSourceV1Schema,
+  type MarketLandscapeSourceV1,
   ConfidenceLevelSchema,
   type ConfidenceLevel,
   QualificationStatusSchema,
@@ -71,8 +75,9 @@ export const CompanyInputSchema = z.object({
       return trimmed;
     })
     .pipe(z.string().url('Must be a valid URL')),
-  location: z.string().nullable().optional().default(null),
-  category: z.string().nullable().optional().default(null),
+  location: z.string().nullable().optional(),
+  category: z.string().nullable().optional(),
+  forceRefresh: z.boolean().optional(),
 });
 export type CompanyInput = z.infer<typeof CompanyInputSchema>;
 
@@ -105,6 +110,22 @@ export const GTMHandoffResultSchema = z.object({
 });
 export type GTMHandoffResult = z.infer<typeof GTMHandoffResultSchema>;
 
+export const ProviderStatusSchema = z.enum(['OK', 'DEGRADED', 'FAILED', 'SKIPPED']);
+export type ProviderStatus = z.infer<typeof ProviderStatusSchema>;
+
+export const ProviderHealthEntrySchema = z.object({
+  status: ProviderStatusSchema,
+  attempts: z.number().int().nonnegative().default(0),
+  successes: z.number().int().nonnegative().default(0),
+  failures: z.number().int().nonnegative().default(0),
+  latencyMs: z.number().nonnegative().nullable().default(null),
+  lastError: z.string().nullable().default(null),
+});
+export type ProviderHealthEntry = z.infer<typeof ProviderHealthEntrySchema>;
+
+export const ProviderHealthSchema = z.record(z.string(), ProviderHealthEntrySchema);
+export type ProviderHealth = z.infer<typeof ProviderHealthSchema>;
+
 /** Internal research run envelope. Opportunity payload is always OpportunityV1. */
 export const ResearchRunSchema = z.object({
   id: z.string(),
@@ -115,6 +136,8 @@ export const ResearchRunSchema = z.object({
   signals: z.array(SignalV1Schema),
   opportunity: OpportunityV1Schema.nullable().default(null),
   gtmHandoff: GTMHandoffResultSchema.nullable().optional().default(null),
+  providerHealth: ProviderHealthSchema.optional().default({}),
+  cached: z.boolean().optional().default(false),
   error: z.string().nullable().default(null),
   createdAt: z.string(),
   completedAt: z.string().nullable().default(null),

@@ -4,9 +4,14 @@ import { OpportunityService } from '../services/opportunity.service';
 import { requireResearchApiKey } from '../middleware/require-research-api-key';
 import { researchRateLimit } from '../middleware/research-rate-limit';
 
-const opportunityService = new OpportunityService();
+const defaultOpportunityService = new OpportunityService();
 
-export async function researchRoutes(fastify: FastifyInstance) {
+export interface ResearchRoutesOptions {
+  opportunityService?: OpportunityService;
+}
+
+export async function researchRoutes(fastify: FastifyInstance, options: ResearchRoutesOptions = {}) {
+  const opportunityService = options.opportunityService ?? defaultOpportunityService;
   // Health Check Endpoint
   fastify.get('/api/v1/health', async (_req, reply) => {
     return reply.send({
@@ -20,7 +25,12 @@ export async function researchRoutes(fastify: FastifyInstance) {
   fastify.post('/api/v1/research', { preHandler: [researchRateLimit, requireResearchApiKey] }, async (req, reply) => {
     try {
       const parsedInput = CompanyInputSchema.parse(req.body);
-      const result = await opportunityService.executeResearchPipeline(parsedInput);
+      const rawOperatorId = req.headers['x-operator-id'];
+      const operatorId = Array.isArray(rawOperatorId) ? rawOperatorId[0] : rawOperatorId;
+      const result = await opportunityService.executeResearchPipeline(
+        parsedInput,
+        typeof operatorId === 'string' ? operatorId : undefined,
+      );
 
       if (result.status === 'FAILED') {
         fastify.log.error(`Research pipeline failed: ${result.error}`);

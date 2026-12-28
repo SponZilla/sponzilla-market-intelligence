@@ -4,24 +4,39 @@ import crypto from 'crypto';
 export class EvidenceExtractor {
   extractEvidence(sources: Source[], companyName: string): Evidence[] {
     const evidenceList: Evidence[] = [];
+    const commercialAction = /\b(announc(?:e|ed|es|ing)|launch(?:ed|es|ing)?|unveil(?:ed|s|ing)?|introduc(?:e|ed|es|ing)|releas(?:e|ed|es|ing)|roll(?:ed)? out|open(?:ed|s|ing)?|expand(?:ed|s|ing)?|enter(?:ed|s|ing)?|partner(?:ed|s|ing)?|sign(?:ed|s|ing)?|renew(?:ed|s|ing)?|hir(?:e|ed|es|ing)|recruit(?:ed|s|ing)?|rais(?:e|ed|es|ing)|acquir(?:e|ed|es|ing)|appoint(?:ed|s|ing)?|sponsor(?:ed|s|ing)?)\b/i;
+    const navigationOrBoilerplate = /^(home|about us|contact us|privacy policy|terms of (?:use|service)|cookie policy|skip to content|menu|search|read more|learn more)[.!: ]*$/i;
 
     for (const src of sources) {
       if (src.verificationStatus !== 'VERIFIED_LIVE') continue;
 
-      const sourceContent = src.content || src.snippet;
-      // Snippets are discovery metadata; evidence is selected from verified page content.
+      const sourceContent = (src.content || src.snippet || '').trim();
+      // A short page title or empty shell is reachability, not usable evidence.
+      if (sourceContent.length < 80) continue;
+      const publishedAt = src.publishedDate ? new Date(src.publishedDate) : null;
+      if (publishedAt && Number.isFinite(publishedAt.getTime())) {
+        const ageDays = (Date.now() - publishedAt.getTime()) / 86_400_000;
+        if (ageDays > 548) continue;
+      }
+      // Require a concrete commercial action in the page content. Homepage
+      // titles, category words and navigation labels do not become evidence.
       const sentences = sourceContent
         .split(/(?<=[.!?])\s+/)
         .map(s => s.trim())
         .filter(
           s =>
-            s.length > 20 &&
+            s.length >= 45 &&
+            s.length <= 600 &&
+            commercialAction.test(s) &&
+            !navigationOrBoilerplate.test(s) &&
             !s.toLowerCase().includes('javascript') &&
             !s.toLowerCase().includes('cookie') &&
-            !s.toLowerCase().includes('enable cookies')
+            !s.toLowerCase().includes('enable cookies') &&
+            !/^(?:we|our company|our team) (?:are|is) (?:a|an)\b/i.test(s)
         );
 
-      const selectedSentences = sentences.length > 0 ? sentences.slice(0, 2) : [sourceContent.substring(0, 200)];
+      const selectedSentences = [...new Set(sentences)].slice(0, 3);
+      if (!selectedSentences.length) continue;
 
       const sourceType = this.getSourceType(src.url, companyName);
       const corroborationCount = sources.filter((candidate) =>
@@ -29,10 +44,10 @@ export class EvidenceExtractor {
       ).length;
 
       for (const factSnippet of selectedSentences) {
-        const claim = `${companyName} verified activity in "${src.title.substring(0, 60)}"`;
-        const fact = `The verified public source reports: "${factSnippet}"`;
-        const aiInference = `This confirmed fact indicates potential GTM commercial activity and market presence for ${companyName}.`;
-        const suggestedAngle = `Target ${companyName}'s marketing & GTM team with structured partnership & activation proposals during this cycle.`;
+        const claim = factSnippet;
+        const fact = factSnippet;
+        const aiInference = `Possible commercial relevance to ${companyName}'s growth or marketing activity; this is an interpretation of the sourced fact, not a confirmed buyer need.`;
+        const suggestedAngle = null;
 
         const start = sourceContent.indexOf(factSnippet);
         const evidenceBase = {

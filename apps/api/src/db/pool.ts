@@ -13,6 +13,13 @@ export function getPool(): Pool {
       connectionString: config.databaseUrl,
       max: Number(process.env.DATABASE_POOL_MAX || 10),
       idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
+    });
+    // pg emits errors from idle pooled clients through the Pool instance. A
+    // transient Supabase/pooler timeout otherwise becomes an unhandled EventEmitter
+    // error and terminates the whole API process.
+    pool.on('error', (error) => {
+      console.error('[Database] Idle PostgreSQL connection failed; the pool will discard it:', error.message);
     });
   }
 
@@ -26,10 +33,14 @@ export function ensurePersistenceSchema(): Promise<void> {
     schemaPromise = getPool().query(`
       CREATE TABLE IF NOT EXISTS research_runs (
         id TEXT PRIMARY KEY,
+        domain TEXT,
         payload JSONB NOT NULL,
         created_at TIMESTAMPTZ NOT NULL,
         updated_at TIMESTAMPTZ NOT NULL
       );
+
+      ALTER TABLE research_runs
+        ADD COLUMN IF NOT EXISTS domain TEXT;
 
       CREATE TABLE IF NOT EXISTS opportunities (
         id TEXT PRIMARY KEY,
@@ -40,6 +51,9 @@ export function ensurePersistenceSchema(): Promise<void> {
 
       CREATE INDEX IF NOT EXISTS research_runs_created_at_idx
         ON research_runs (created_at DESC);
+
+      CREATE INDEX IF NOT EXISTS research_runs_domain_idx
+        ON research_runs (domain, created_at DESC);
 
       CREATE INDEX IF NOT EXISTS opportunities_created_at_idx
         ON opportunities (created_at DESC);

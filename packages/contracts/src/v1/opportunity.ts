@@ -25,6 +25,35 @@ export const AIInferenceV1Schema = z.object({
 });
 export type AIInferenceV1 = z.infer<typeof AIInferenceV1Schema>;
 
+/** Market context is exploratory and every claim must retain a public citation. */
+export const MarketLandscapeSourceV1Schema = z.object({
+  url: z.string().url(),
+  title: z.string().min(1),
+  snippet: z.string().min(1),
+  publishedAt: z.string().nullable().default(null),
+  verified: z.boolean().default(false),
+});
+export type MarketLandscapeSourceV1 = z.infer<typeof MarketLandscapeSourceV1Schema>;
+
+export const MarketLandscapeV1Schema = z.object({
+  category: z.string().min(1),
+  overview: z.string().min(1),
+  competitors: z.array(z.object({
+    name: z.string().min(1),
+    positioning: z.string().min(1),
+    sourceUrl: z.string().url(),
+  })).default([]),
+  trends: z.array(z.object({
+    claim: z.string().min(1),
+    sourceUrl: z.string().url(),
+  })).default([]),
+  whitespace: z.string().min(1),
+  confidence: ConfidenceLevelSchema,
+  sources: z.array(MarketLandscapeSourceV1Schema).default([]),
+  limitations: z.array(z.string()).default([]),
+});
+export type MarketLandscapeV1 = z.infer<typeof MarketLandscapeV1Schema>;
+
 /**
  * OpportunityV1 — THE canonical MI → GTM handoff object.
  *
@@ -62,6 +91,9 @@ export const OpportunityV1Schema = z.object({
   /** Source-linked evidence items. */
   evidence: z.array(EvidenceV1Schema),
 
+  /** Exploratory market context; source search results may be unverified. */
+  marketLandscape: MarketLandscapeV1Schema.nullable().optional().default(null),
+
   /**
    * Target audience description.
    * IMPLEMENTED in MI as free-text. Prefer buyerPersonas when available.
@@ -89,6 +121,8 @@ export const OpportunityV1Schema = z.object({
 
   // ── PLANNED / optional until MI implements ──────────────────────────
   icpAssessment: ICPAssessmentV1Schema.nullable().default(null),
+  fitScore: z.number().min(0).max(100).nullable().optional().default(null),
+  fitRationale: z.string().nullable().optional().default(null),
   buyerPersonas: z.array(BuyerPersonaV1Schema).default([]),
   decisionMakers: z.array(DecisionMakerV1Schema).default([]),
 

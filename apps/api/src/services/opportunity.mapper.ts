@@ -3,6 +3,7 @@ import {
   type CompanyInput,
   type DecisionMakerV1,
   type Evidence,
+  type MarketLandscapeV1,
   type OpportunityV1,
   type Signal,
 } from '@sponzilla/shared';
@@ -36,6 +37,9 @@ export interface BuildOpportunityV1Input {
   /** AI analyzer legacy status → mapped to qualificationStatus */
   aiStatus: 'NEW' | 'no_verified_opportunity_found';
   decisionMakers?: DecisionMakerV1[];
+  marketLandscape?: MarketLandscapeV1 | null;
+  fitScore?: number | null;
+  fitRationale?: string | null;
   producedAt: string;
 }
 
@@ -54,6 +58,27 @@ export function buildOpportunityV1(
     ...rest
   } = input;
 
+  const fitScore =
+    typeof rest.fitScore === 'number' && Number.isFinite(rest.fitScore)
+      ? Math.max(0, Math.min(100, Math.round(rest.fitScore)))
+      : null;
+  const fitRationale = rest.fitRationale ?? null;
+  const icpAssessment =
+    fitScore !== null
+      ? {
+          fit: (fitScore >= 70
+            ? 'STRONG'
+            : fitScore >= 40
+              ? 'MODERATE'
+              : fitScore > 0
+                ? 'WEAK'
+                : 'UNKNOWN') as 'STRONG' | 'MODERATE' | 'WEAK' | 'UNKNOWN',
+          reasons: fitRationale ? [fitRationale] : [],
+          score: Number((fitScore / 100).toFixed(2)),
+          assessedAt: producedAt,
+        }
+      : null;
+
   const raw = {
     contractVersion: 'v1' as const,
     id: rest.id,
@@ -70,6 +95,7 @@ export function buildOpportunityV1(
     },
     signals: rest.signals,
     evidence: rest.evidence,
+    marketLandscape: rest.marketLandscape ?? null,
     audience: rest.audience,
     marketingNeed: rest.marketingNeed,
     aiInference: rest.aiInference,
@@ -81,7 +107,9 @@ export function buildOpportunityV1(
       aiStatus === 'no_verified_opportunity_found'
         ? ('NO_VERIFIED_OPPORTUNITY' as const)
         : ('QUALIFIED' as const),
-    icpAssessment: null,
+    icpAssessment,
+    fitScore,
+    fitRationale,
     buyerPersonas: [],
     decisionMakers: rest.decisionMakers ?? [],
     producedAt,

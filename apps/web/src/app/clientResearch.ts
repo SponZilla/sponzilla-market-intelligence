@@ -77,6 +77,7 @@ export function executeClientResearch(input: CompanyInput): ResearchRun {
     },
     signals,
     evidence,
+    marketLandscape: null,
     audience: 'Unknown / unverified in offline simulation',
     marketingNeed: 'Unknown / unverified in offline simulation',
     aiInference: {
@@ -91,6 +92,8 @@ export function executeClientResearch(input: CompanyInput): ResearchRun {
     nextActionHint: 'Connect live search credentials.',
     qualificationStatus: 'NO_VERIFIED_OPPORTUNITY',
     icpAssessment: null,
+    fitScore: null,
+    fitRationale: null,
     buyerPersonas: [],
     decisionMakers: [],
     producedAt: now
@@ -109,6 +112,8 @@ export function executeClientResearch(input: CompanyInput): ResearchRun {
       reason: 'NO_VERIFIED_OPPORTUNITY',
       attemptedAt: now,
     },
+    providerHealth: {},
+    cached: false,
     error: null,
     createdAt: now,
     completedAt: now

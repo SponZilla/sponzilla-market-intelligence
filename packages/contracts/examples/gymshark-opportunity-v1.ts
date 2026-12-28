@@ -49,6 +49,7 @@ export const gymsharkOpportunityV1Example: OpportunityV1 = {
       confidenceScore: 0.82,
     },
   ],
+  marketLandscape: null,
   audience: 'Urban Fitness Enthusiasts & Local Gym Community Members',
   marketingNeed:
     'Gymshark requires experiential marketing activations to amplify recent commercial growth.',

@@ -130,23 +130,42 @@ export class SourceProvider implements ISourceProvider {
     const provider = getSearchProvider();
     console.log(`[SourceProvider] Using search provider: "${provider.name}" for company "${companyName}"`);
 
-    const searchQuery = `${companyName} ${input.category || ''} marketing campaign sponsorship product launch 2024 2025`;
-    const searchResults = await provider.search(searchQuery, companyName);
+    const currentYear = new Date().getUTCFullYear();
+    const searchQueries = [
+      `"${companyName}" ${input.category || ''} product launch expansion partnership ${currentYear} ${currentYear - 1}`,
+      `"${companyName}" marketing campaign sponsorship brand partnership announcement`,
+      `"${companyName}" marketing partnerships hiring new market launch ${currentYear}`,
+    ];
+    const searchResults = await Promise.allSettled(
+      searchQueries.map(query => provider.search(query, companyName)),
+    );
 
-    searchResults.forEach(res => {
-      if (res.url && res.url.startsWith('http') && !isCareerOrIrrelevantUrl(res.url, companyName, websiteUrl)) {
-        candidateUrls.add(res.url);
+    for (const [index, result] of searchResults.entries()) {
+      if (result.status === 'rejected') {
+        console.warn(`[SourceProvider] Search query ${index + 1}/${searchQueries.length} failed:`, result.reason instanceof Error ? result.reason.message : result.reason);
+        continue;
       }
-    });
+      for (const item of result.value) {
+        if (item.url && item.url.startsWith('http') && !isCareerOrIrrelevantUrl(item.url, companyName, websiteUrl)) {
+          candidateUrls.add(item.url);
+        }
+      }
+    }
 
     // 3. Verify Reachability, Relevance, and Priority Score for all candidate URLs
     const verifiedCandidates: { source: Source; priorityScore: number }[] = [];
     const now = new Date().toISOString();
 
-    for (const url of candidateUrls) {
-      if (isCareerOrIrrelevantUrl(url, companyName, websiteUrl)) continue;
-
-      const verification = await this.verifier.verifyUrl(url, companyName, websiteUrl);
+    const verificationResults = await Promise.all(
+      [...candidateUrls].map(async (url) => ({
+        url,
+        result: isCareerOrIrrelevantUrl(url, companyName, websiteUrl)
+          ? null
+          : await this.verifier.verifyUrl(url, companyName, websiteUrl),
+      })),
+    );
+    for (const { result: verification } of verificationResults) {
+      if (!verification) continue;
       if (verification.isVerified && verification.snippet.length > 20) {
         verifiedCandidates.push({
           source: {

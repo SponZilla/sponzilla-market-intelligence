@@ -38,7 +38,33 @@ const REPUTABLE_MEDIA_DOMAINS = [
   'ampverse.com',
   'etruesports.com',
   'advice4media.com',
-  'amworldgroup.com'
+  'amworldgroup.com',
+  'globenewswire.com',
+  'yahoo.com',
+  'inc42.com',
+  'yourstory.com',
+  'entrackr.com',
+  'economictimes.indiatimes.com',
+  'timesofindia.indiatimes.com',
+  'livemint.com',
+  'business-standard.com',
+  'financialexpress.com',
+  'moneycontrol.com',
+  'exchange4media.com',
+  'afaqs.com',
+  'storyboard18.com',
+  'campaignindia.in',
+  'socialsamosa.com',
+  'adgully.com',
+  'marketingmind.in',
+  'medianama.com',
+  'vccircle.com',
+  'hindustantimes.com',
+  'indianexpress.com',
+  'thehindu.com',
+  'ndtv.com',
+  'businessinsider.in',
+  'forbesindia.com',
 ];
 
 function hostVariants(url: string): string[] {
@@ -98,14 +124,19 @@ export class SourceVerifier {
 
       const isReputableMedia = REPUTABLE_MEDIA_DOMAINS.some(media => candidateDomain.includes(media));
 
-      // STRICT DOMAIN GUARD: Must be either official company domain or recognized reputable media outlet
-      if (!isOfficialDomain && !isReputableMedia) {
-        // If not official domain or recognized press outlet, verify clean company slug in hostname or reject
-        const cleanCompanySlug = companyName.toLowerCase().replace(/[^a-z0-9]/g, '');
-        const hasSlugInHostname = cleanCompanySlug.length > 2 && candidateDomain.includes(cleanCompanySlug);
-        if (!hasSlugInHostname) {
-          return unverified;
-        }
+      // Allow official domain, recognized media, or any non-blacklisted editorial/news page
+      // whose live fetched content explicitly references the company (checked below via isRelevant).
+      const isThirdPartyDirectory =
+        candidateDomain.includes('tracxn.com') ||
+        candidateDomain.includes('zoominfo.com') ||
+        candidateDomain.includes('semrush.com') ||
+        candidateDomain.includes('similarweb.com') ||
+        candidateDomain.includes('gripsintelligence.com') ||
+        candidateDomain.includes('sitemetrics.com') ||
+        candidateDomain.includes('bouncewatch.com');
+
+      if (!isOfficialDomain && !isReputableMedia && isThirdPartyDirectory) {
+        return unverified;
       }
 
       /*

@@ -15,7 +15,12 @@ export interface ParallelSearchOptions {
   serperProvider?: ISearchProvider | null;
 }
 
-type QueryBucket = 'competitors' | 'trends' | 'youth_campus_creator' | 'india_presence';
+type QueryBucket =
+  | 'competitors'
+  | 'trends'
+  | 'youth_campus_creator'
+  | 'india_presence'
+  | 'company_news_signals';
 
 interface SearchQuerySpec {
   bucket: QueryBucket;
@@ -28,6 +33,10 @@ export function buildParallelSearchQueries(input: CompanyInput): SearchQuerySpec
   const scope = [input.category, input.location].filter(Boolean).join(' ');
 
   return [
+    {
+      bucket: 'company_news_signals',
+      query: `"${company}" ${input.category || ''} product launch partnership sponsorship campaign expansion ${year} ${year - 1}`.trim(),
+    },
     {
       bucket: 'competitors',
       query: `"${company}" competitors ${scope} ${year}`.trim(),
@@ -128,7 +137,11 @@ export class ParallelMarketSearchService {
 
         const canonical = canonicalizeUrl(parsedUrl.toString());
 
-        if (bucket === 'youth_campus_creator' || bucket === 'india_presence') {
+        if (
+          bucket === 'company_news_signals' ||
+          bucket === 'youth_campus_creator' ||
+          bucket === 'india_presence'
+        ) {
           if (!dedupedSignalUrls.has(canonical)) {
             dedupedSignalUrls.set(canonical, parsedUrl.toString());
           }

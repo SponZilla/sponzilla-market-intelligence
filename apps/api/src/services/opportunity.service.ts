@@ -126,10 +126,48 @@ export class OpportunityService {
       });
 
       const verifiedSearchSources: Source[] = [];
+      const companyKeywords = input.companyName
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((k) => k.length > 2);
+
       const verificationResults = await Promise.all(
-        candidateUrls.map((url) =>
-          this.sourceVerifier.verifyUrl(url, input.companyName, input.websiteUrl),
-        ),
+        candidateUrls.map(async (url) => {
+          const direct = await this.sourceVerifier.verifyUrl(
+            url,
+            input.companyName,
+            input.websiteUrl,
+          );
+          if (direct.isVerified && direct.snippet.length > 20) {
+            return direct;
+          }
+
+          // Fallback to Firecrawl/Jina reader when direct fetch is blocked (e.g. 403/Cloudflare)
+          const fallback = await this.siteReader.readUrlWithFallback(
+            url,
+            input.companyName,
+            health,
+          );
+          if (!fallback) return direct;
+
+          const hay = `${fallback.title} ${fallback.content} ${fallback.url}`.toLowerCase();
+          const isRelevant =
+            companyKeywords.length === 0 ||
+            companyKeywords.some((kw) => hay.includes(kw));
+          if (!isRelevant) return direct;
+
+          return {
+            isVerified: true,
+            url: fallback.url,
+            title: fallback.title,
+            snippet: fallback.snippet,
+            publishedDate: fallback.publishedDate,
+            priorityScore: 75,
+            content: fallback.content,
+            contentHash: fallback.contentHash,
+            retrievedAt: fallback.retrievedAt,
+          };
+        }),
       );
       for (const verification of verificationResults) {
         if (verification.isVerified && verification.snippet.length > 20) {

@@ -18,9 +18,18 @@ export class EvidenceExtractor {
         const ageDays = (Date.now() - publishedAt.getTime()) / 86_400_000;
         if (ageDays > 548) continue;
       }
+      // Normalize markdown headings/bullets/newlines into clean sentence boundaries
+      // so Firecrawl/Jina markdown output extracts reliably alongside HTML text.
+      const normalizedContent = sourceContent
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/[#*_`>]+/g, ' ')
+        .replace(/\r?\n+/g, '. ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
       // Require a concrete commercial action in the page content. Homepage
       // titles, category words and navigation labels do not become evidence.
-      const sentences = sourceContent
+      const sentences = normalizedContent
         .split(/(?<=[.!?])\s+/)
         .map(s => s.trim())
         .filter(

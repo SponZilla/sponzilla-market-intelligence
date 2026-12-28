@@ -208,7 +208,9 @@ export class SourceVerifier {
         titleLower.includes('access denied') ||
         titleLower.includes('cannot be found') ||
         titleLower.includes('no longer available') ||
-        titleLower.includes('error 404')
+        titleLower.includes('error 404') ||
+        titleLower.includes('store unavailable') ||
+        titleLower.includes('domain for sale')
       ) {
         return unverified;
       }

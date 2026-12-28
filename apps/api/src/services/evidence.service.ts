@@ -18,33 +18,41 @@ export class EvidenceExtractor {
         const ageDays = (Date.now() - publishedAt.getTime()) / 86_400_000;
         if (ageDays > 548) continue;
       }
-      // Normalize markdown headings/bullets/newlines into clean sentence boundaries
-      // so Firecrawl/Jina markdown output extracts reliably alongside HTML text.
+      // Normalize markdown headings/bullets/newlines and HTML entities into clean sentences
       const normalizedContent = sourceContent
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+        .replace(/!Image\s*\d*/gi, ' ')
         .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/&amp;/g, '&')
+        .replace(/&#0*39;|&apos;|&rsquo;|&lsquo;/g, "'")
+        .replace(/&quot;|&ldquo;|&rdquo;/g, '"')
+        .replace(/&hellip;/g, '...')
+        .replace(/&nbsp;/g, ' ')
         .replace(/[#*_`>]+/g, ' ')
         .replace(/\r?\n+/g, '. ')
         .replace(/\s+/g, ' ')
         .trim();
 
+      const boilerplatePattern =
+        /(skip to (?:main )?content|privacy policy|terms of (?:use|service)|copyright notice|dmca takedown|this store is currently unavailable|tap on the .* option|open the .* website or app|enable cookies|javascript|subscribe to our newsletter)/i;
+
       // Require a concrete commercial action in the page content. Homepage
-      // titles, category words and navigation labels do not become evidence.
+      // titles, category words, UI instructions and nav bars do not become evidence.
       const sentences = normalizedContent
         .split(/(?<=[.!?])\s+/)
         .map(s => s.trim())
         .filter(
           s =>
             s.length >= 45 &&
-            s.length <= 600 &&
+            s.length <= 420 &&
             commercialAction.test(s) &&
             !navigationOrBoilerplate.test(s) &&
-            !s.toLowerCase().includes('javascript') &&
-            !s.toLowerCase().includes('cookie') &&
-            !s.toLowerCase().includes('enable cookies') &&
+            !boilerplatePattern.test(s) &&
+            !s.includes('|') &&
             !/^(?:we|our company|our team) (?:are|is) (?:a|an)\b/i.test(s)
         );
 
-      const selectedSentences = [...new Set(sentences)].slice(0, 3);
+      const selectedSentences = [...new Set(sentences)].slice(0, 2);
       if (!selectedSentences.length) continue;
 
       const sourceType = this.getSourceType(src.url, companyName);
@@ -84,7 +92,10 @@ export class EvidenceExtractor {
       }
     }
 
-    return evidenceList;
+    // Keep the top 8 highest-confidence evidence items for a clean, readable ledger.
+    return evidenceList
+      .sort((a, b) => b.confidenceScore - a.confidenceScore)
+      .slice(0, 8);
   }
 
   private getSourceType(url: string, companyName: string): string {

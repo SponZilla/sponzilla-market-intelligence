@@ -351,11 +351,21 @@ ${signals.map(s => `- ${s.type}: ${s.title} — ${s.summary}`).join('\n') || '(n
 MARKET DISCOVERY SOURCES (unverified leads; cite exact URLs only):
 ${marketSources.map((source, i) => `${i + 1}. ${source.title} | ${source.url} | ${source.snippet}`).join('\n') || '(none)'}
 
-RULES (STRICT HONESTY GATES):
+RULES (STRICT HONESTY GATES & CONCISE OUTPUT):
 - Ground every claim ONLY in the verified evidence and market discovery sources above.
 - Never invent contacts, decision makers, budgets, dates, buyer intent, competitor names, or trends.
 - Every competitor and trend in marketLandscape MUST cite an exact URL from MARKET DISCOVERY SOURCES or VERIFIED EVIDENCE above.
 - Compute a SponZilla Campus/Community fitScore (integer 0-100) and concise fitRationale evaluating youth/campus/creator/event/India sponsorship fit.
+- KEEP EVERY TEXT FIELD CRISP AND SCANNABLE FOR AN OPERATOR:
+  - audience: 1 short phrase (<= 18 words)
+  - marketingNeed: 1 crisp sentence (<= 28 words)
+  - summary: max 2 short sentences (<= 45 words)
+  - groundedReasoning: max 2-3 concise sentences citing key facts/sources (<= 60 words)
+  - fitRationale: max 2 punchy sentences (<= 40 words)
+  - recommendation: 1-2 crisp sentences on what SponZilla should pitch (<= 40 words)
+  - nextAction: 1 short actionable step (<= 20 words)
+  - marketLandscape.overview: max 2 sentences (<= 45 words)
+  - marketLandscape.whitespace: 1-2 sentences (<= 35 words)
 - Return ONLY valid JSON (no markdown fences, no prose) matching:
 {
   "audience": "string",

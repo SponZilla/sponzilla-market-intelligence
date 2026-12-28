@@ -102,11 +102,16 @@ export class SignalDetector {
         const evidenceIds = matchingEvidence.map(e => e.id);
         const firstEv = matchingEvidence[0];
 
+        const trimmedFact =
+          firstEv.fact.length > 180
+            ? `${firstEv.fact.slice(0, 177).trimEnd()}...`
+            : firstEv.fact;
+
         signals.push({
           id: `sig_${crypto.randomBytes(6).toString('hex')}`,
           type: pattern.type,
           title: pattern.titleTemplate(companyName),
-          summary: `Detected ${pattern.type.replace(/_/g, ' ')} backed by verified source "${firstEv.source.title}". Fact: "${firstEv.fact}"`,
+          summary: `${firstEv.source.title}: "${trimmedFact}"`,
           evidenceIds,
           sourceUrl: firstEv.source.url,
           sourceTitle: firstEv.source.title,

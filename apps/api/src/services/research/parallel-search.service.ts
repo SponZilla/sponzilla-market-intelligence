@@ -150,8 +150,8 @@ export class ParallelMarketSearchService {
         if (!dedupedMarket.has(canonical) && item.snippet?.trim()) {
           dedupedMarket.set(canonical, {
             url: parsedUrl.toString(),
-            title: (item.title || parsedUrl.hostname).trim().slice(0, 180),
-            snippet: item.snippet.trim().slice(0, 900),
+            title: (item.title || parsedUrl.hostname).trim().slice(0, 140),
+            snippet: item.snippet.trim().replace(/\s+/g, ' ').slice(0, 320),
             publishedAt: item.publishedDate || null,
             verified: false,
           });
@@ -160,8 +160,8 @@ export class ParallelMarketSearchService {
     }
 
     return {
-      marketSources: [...dedupedMarket.values()].slice(0, 12),
-      signalCandidateUrls: [...dedupedSignalUrls.values()].slice(0, 10),
+      marketSources: [...dedupedMarket.values()].slice(0, 6),
+      signalCandidateUrls: [...dedupedSignalUrls.values()].slice(0, 8),
     };
   }
 }
